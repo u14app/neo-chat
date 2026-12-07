@@ -2,7 +2,7 @@
   "name": "neo-chat",
   "description": "An omni AI chat application with a clean UI and excellent performance.",
   "private": true,
-  "version": "2.7.0",
+  "version": "2.7.1",
   "license": "MIT",
   "packageManager": "pnpm@10.30.3",
   "type": "module",
@@ -42,7 +42,7 @@
     "aws4fetch": "^1.0.20",
     "browser-image-compression": "^2.0.2",
     "echarts": "6.1.0",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "hast-util-to-jsx-runtime": "^2.3.6",
     "html-to-image": "^1.11.13",
@@ -51,7 +51,7 @@
     "localforage": "^1.10.0",
     "lucide-react": "1.53.0",
     "mermaid": "^11.17.2",
-    "next": "^16.3.8",
+    "next": "^16.4.5",
     "next-intl": "^4.14.1",
     "openai": "^7.5.0",
     "opfs-tools": "^0.7.4",
@@ -71,11 +71,11 @@
     "tailwind-merge": "^3.6.0",
     "unified": "^11.0.5",
     "uuid": "^14.0.2",
-    "zod": "^4.4.3",
+    "zod": "^4.6.6",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.2",
+    "@opennextjs/cloudflare": "^1.20.20",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/react": "^16.3.2",
@@ -89,13 +89,13 @@
     "axe-core": "^4.13.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9.39.4",
-    "eslint-config-next": "^16.3.8",
+    "eslint-config-next": "^16.4.5",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^30.0.1",
     "prettier": "^3.9.4",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "vitest": "^5.0.2",
-    "wrangler": "^4.123.0"
+    "wrangler": "^4.148.0"
   }
 }

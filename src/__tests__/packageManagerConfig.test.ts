@@ -37,31 +37,31 @@ describe("package manager configuration", () => {
     expect(packageJson.devDependencies?.vitest).toBe("^5.0.2");
     expect(bridgePackageJson.packageManager).toBe("pnpm@10.30.3");
     expect(workspaceYaml).toContain("overrides:");
-    expect(workspaceYaml).toMatch(/["']ws@>=8\.0\.0 <8\.20\.1["']: 8\.21\.0/);
+    expect(workspaceYaml).toMatch(/["']ws@>=8\.0\.0 <8\.23\.0["']: 8\.23\.0/);
     for (const override of [
-      '"@hono/node-server": 1.19.15',
+      '"@hono/node-server": 2.1.6',
       '"baseline-browser-mapping@>=2.0.0 <2.11.0": 2.11.22',
       "browserslist: 4.28.7",
       '"brace-expansion@<1.1.21": 1.1.21',
       '"brace-expansion@>=2.0.0 <2.1.7": 2.1.7',
       '"brace-expansion@>=4.0.0 <5.0.12": 5.0.12',
-      "dompurify: 3.4.16",
-      "fast-uri: 3.1.8",
-      "hono: 4.13.11",
-      "ip-address: 10.7.1",
+      "dompurify: 3.5.0",
+      "fast-uri: 3.1.9",
+      "hono: 4.13.16",
+      "ip-address: 10.7.4",
       '"js-yaml@>=4.0.0 <4.3.2": 4.3.2',
       "protobufjs: 7.6.5",
-      "qs: 6.16.0",
+      "qs: 6.16.1",
       '"sharp@<0.35.5": 0.35.5',
     ]) {
       expect(workspaceYaml).toContain(override);
     }
     for (const override of [
-      '"@hono/node-server": 1.19.15',
-      "fast-uri: 3.1.8",
-      "hono: 4.13.11",
-      "ip-address: 10.7.1",
-      "qs: 6.16.0",
+      '"@hono/node-server": 2.1.6',
+      "fast-uri: 3.1.9",
+      "hono: 4.13.16",
+      "ip-address: 10.7.4",
+      "qs: 6.16.1",
     ]) {
       expect(bridgeWorkspaceYaml).toContain(override);
     }

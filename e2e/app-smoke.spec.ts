@@ -1788,6 +1788,64 @@ test("guides a first-run user without models to Provider settings", async ({
   );
 });
 
+for (const failure of ["unauthorized", "connection", "pending"] as const) {
+  test(`keeps the chat shell and Provider settings available when default model discovery is ${failure}`, async ({
+    page,
+  }) => {
+    await page.route("**/api/config", async (route) => {
+      const response = await route.fetch();
+      const config = await response.json();
+      config.modelProvider = {
+        ...config.modelProvider,
+        available: true,
+        type: "OpenAI",
+        models: [],
+        modelMetadata: {},
+        defaultModels: {},
+      };
+      await route.fulfill({ response, json: config });
+    });
+
+    let releaseModels!: () => void;
+    const pendingModels = new Promise<void>((resolve) => {
+      releaseModels = resolve;
+    });
+    let markDiscoveryStarted!: () => void;
+    const discoveryStarted = new Promise<void>((resolve) => {
+      markDiscoveryStarted = resolve;
+    });
+    await page.route("**/api/providers/models", async (route) => {
+      if (failure === "connection") {
+        await route.abort("connectionrefused");
+        markDiscoveryStarted();
+        return;
+      }
+      if (failure === "pending") {
+        markDiscoveryStarted();
+        await pendingModels;
+      }
+      await route.fulfill({ status: 401, json: { error: "Invalid API key" } });
+      markDiscoveryStarted();
+    });
+
+    try {
+      await page.goto("/");
+      await discoveryStarted;
+      await expect(page.locator('textarea[name="message"]')).toBeVisible();
+      const settings = page.getByRole("button", { name: "Provider settings" });
+      await expect(settings).toBeVisible();
+      await settings.click();
+      await expect(page).toHaveURL(/panel=settings.*settingsTab=providers/);
+      await expect(page.getByRole("tabpanel")).toHaveAttribute(
+        "aria-labelledby",
+        "settings-tab-providers",
+      );
+    } finally {
+      releaseModels();
+    }
+  });
+}
+
 test("opens global search from the sidebar and exposes compact controls", async ({
   page,
 }) => {

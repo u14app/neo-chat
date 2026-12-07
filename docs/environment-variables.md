@@ -134,6 +134,12 @@ environment variables. Their fixed official endpoints cannot be overridden with
 | `DEFAULT_PROVIDER_API_KEY`  | Deployment-level API key for the default provider.                                                                                                                         |
 | `DEFAULT_PROVIDER_MODELS`   | Model IDs exposed by the default provider. Supports comma-separated IDs, JSON string arrays, and JSON object arrays with optional metadata.                                |
 
+When `DEFAULT_PROVIDER_MODELS` is empty, the browser discovers models in the
+background after loading server configuration. Discovery errors or a stalled AI
+service do not block the chat page or Provider settings. Requests are canceled
+after 20 seconds; existing models stay available, and users without models can
+open Provider settings to correct credentials or configure another provider.
+
 `DEFAULT_PROVIDER_MODELS` JSON object entries may include display metadata,
 capability aliases, and explicit modalities:
 

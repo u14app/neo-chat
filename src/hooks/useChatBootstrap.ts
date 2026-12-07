@@ -33,7 +33,7 @@ import {
   parseModelString,
   resolveProviderModelMetadata,
 } from "@/lib/utils/model";
-import { logDevError } from "@/lib/utils/devLogger";
+import { logDevError, logDevWarn } from "@/lib/utils/devLogger";
 
 const logChatAppError = logDevError;
 
@@ -82,9 +82,9 @@ interface UseChatBootstrapOptions {
 }
 
 /**
- * Startup sequence: server config -> default-provider models -> selected model,
- * plus the first-session guarantee. Exposes `serverModelBootstrapReady` so the
- * shell can hold model-dependent UI until the sequence settles.
+ * Apply server config before resolving the selected model. Default-provider
+ * model discovery runs in the background so an unavailable AI service cannot
+ * hold startup or the provider-settings guidance.
  */
 export function useChatBootstrap({
   chatHasHydrated,
@@ -113,10 +113,19 @@ export function useChatBootstrap({
   customModelMetadata,
 }: UseChatBootstrapOptions) {
   const [serverConfigResolved, setServerConfigResolved] = useState(false);
-  const [serverModelBootstrapReady, setServerModelBootstrapReady] =
-    useState(false);
-  const defaultProviderFetchRef = useRef(false);
+  const [settledDefaultProvider, setSettledDefaultProvider] =
+    useState<ModelProvider | null>(null);
   const reasoningDefaultAppliedRef = useRef(false);
+  const defaultProvider = providers.find(
+    (provider) =>
+      provider.id === SERVER_DEFAULT_PROVIDER_ID && provider.isServerDefault,
+  );
+  const modelSelectionReady =
+    serverConfigResolved &&
+    (!defaultProvider ||
+      Boolean(defaultProvider.modelsList?.length) ||
+      defaultProvider.models.length > 0 ||
+      settledDefaultProvider === defaultProvider);
 
   // Fetch Metadata & Ensure Plugins on mount
   useEffect(() => {
@@ -125,7 +134,7 @@ export function useChatBootstrap({
         chatHydrated: chatHasHydrated,
         settingsHydrated: settingsHasHydrated,
         coreHydrated: coreHasHydrated,
-        serverModelBootstrapReady,
+        serverModelBootstrapReady: modelSelectionReady,
         useSearch,
         searchCompatibility: currentSearchCompatibility,
       })
@@ -154,7 +163,7 @@ export function useChatBootstrap({
     coreHasHydrated,
     currentSearchCompatibility,
     currentSessionId,
-    serverModelBootstrapReady,
+    modelSelectionReady,
     setChatConfig,
     updateSessionConfig,
     useDeepResearch,
@@ -170,9 +179,7 @@ export function useChatBootstrap({
     if (!coreHasHydrated || !settingsHasHydrated) return;
 
     let active = true;
-    defaultProviderFetchRef.current = false;
     setServerConfigResolved(false);
-    setServerModelBootstrapReady(false);
 
     const loadServerConfig = async () => {
       try {
@@ -195,17 +202,10 @@ export function useChatBootstrap({
         applyCoreServerConfig(config);
         applySettingsServerConfig(config);
         setServerConfigResolved(true);
-        if (
-          !config.modelProvider.available ||
-          config.modelProvider.models.length > 0
-        ) {
-          setServerModelBootstrapReady(true);
-        }
       } catch (error) {
         logChatAppError("Failed to load server config", error);
         if (!active) return;
         setServerConfigResolved(true);
-        setServerModelBootstrapReady(true);
       }
     };
 
@@ -225,31 +225,20 @@ export function useChatBootstrap({
     if (
       !coreHasHydrated ||
       !serverConfigResolved ||
-      serverModelBootstrapReady
-    ) {
-      return;
-    }
-
-    const defaultProvider = providers.find(
-      (provider) =>
-        provider.id === SERVER_DEFAULT_PROVIDER_ID && provider.isServerDefault,
-    );
-    if (!defaultProvider) {
-      setServerModelBootstrapReady(true);
-      return;
-    }
-    if (
+      !defaultProvider ||
       defaultProvider.modelsList?.length ||
       defaultProvider.models.length > 0
     ) {
-      setServerModelBootstrapReady(true);
       return;
     }
-    if (defaultProviderFetchRef.current) return;
 
     let active = true;
-    defaultProviderFetchRef.current = true;
+    const controller = new AbortController();
     const providerSnapshot = defaultProvider;
+    const timeout = setTimeout(() => {
+      controller.abort();
+      if (active) setSettledDefaultProvider(providerSnapshot);
+    }, 20_000);
 
     fetchWithByokRetry(async () =>
       signedApiFetch("/api/providers/models", {
@@ -257,8 +246,12 @@ export function useChatBootstrap({
         headers: {
           "Content-Type": "application/json",
         },
+        signal: controller.signal,
         body: JSON.stringify({
-          provider: await buildProviderRuntimeConfig(providerSnapshot),
+          provider: await buildProviderRuntimeConfig(
+            providerSnapshot,
+            controller.signal,
+          ),
         }),
       }),
     )
@@ -274,32 +267,30 @@ export function useChatBootstrap({
         );
       })
       .then((data) => {
+        if (!active || controller.signal.aborted) return;
         const models = data.models || [];
+        if (models.length === 0) return;
         updateProvider(providerSnapshot.id, {
           models,
           modelsList: models,
         });
-        if (active) {
-          setServerModelBootstrapReady(true);
-        }
       })
       .catch((error) => {
-        logChatAppError("Failed to fetch default provider models", error);
-        if (active) {
-          setServerModelBootstrapReady(true);
+        if (active && !controller.signal.aborted) {
+          logDevWarn("Failed to fetch default provider models", error);
         }
+      })
+      .finally(() => {
+        clearTimeout(timeout);
+        if (active) setSettledDefaultProvider(providerSnapshot);
       });
 
     return () => {
       active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, [
-    coreHasHydrated,
-    providers,
-    serverConfigResolved,
-    serverModelBootstrapReady,
-    updateProvider,
-  ]);
+  }, [coreHasHydrated, defaultProvider, serverConfigResolved, updateProvider]);
 
   useEffect(() => {
     if (
@@ -307,7 +298,7 @@ export function useChatBootstrap({
         chatHydrated: chatHasHydrated,
         settingsHydrated: settingsHasHydrated,
         coreHydrated: coreHasHydrated,
-        serverModelBootstrapReady,
+        serverModelBootstrapReady: modelSelectionReady,
       })
     ) {
       return;
@@ -328,7 +319,7 @@ export function useChatBootstrap({
     chatHasHydrated,
     settingsHasHydrated,
     coreHasHydrated,
-    serverModelBootstrapReady,
+    modelSelectionReady,
     availableModels,
     selectedModel,
     setModel,
@@ -340,7 +331,7 @@ export function useChatBootstrap({
         chatHydrated: chatHasHydrated,
         settingsHydrated: settingsHasHydrated,
         coreHydrated: coreHasHydrated,
-        serverModelBootstrapReady,
+        serverModelBootstrapReady: modelSelectionReady,
       }) ||
       !selectedModel ||
       reasoningDefaultAppliedRef.current
@@ -381,7 +372,7 @@ export function useChatBootstrap({
     modelMetadata,
     reasoningMode,
     selectedModel,
-    serverModelBootstrapReady,
+    modelSelectionReady,
     sessions,
     settingsHasHydrated,
     setChatConfig,
@@ -408,5 +399,5 @@ export function useChatBootstrap({
     return () => clearTimeout(timer);
   }, [chatHasHydrated, sessions, createSession]);
 
-  return { serverModelBootstrapReady };
+  return { serverModelBootstrapReady: serverConfigResolved };
 }
