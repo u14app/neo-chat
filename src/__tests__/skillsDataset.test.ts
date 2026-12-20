@@ -38,12 +38,12 @@ describe("public skills dataset", () => {
     expect(englishCatalog.schemaVersion).toBe("skills-v2");
     expect(zhCatalog.schemaVersion).toBe("skills-v2");
     expect(jaCatalog.schemaVersion).toBe("skills-v2");
-    expect(englishCatalog.skills).toHaveLength(63);
-    expect(zhCatalog.skills).toHaveLength(63);
-    expect(jaCatalog.skills).toHaveLength(63);
-    expect(ids.size).toBe(63);
-    expect(englishCatalog.skillCount).toBe(63);
-    expect(jaCatalog.skillCount).toBe(63);
+    expect(englishCatalog.skills).toHaveLength(64);
+    expect(zhCatalog.skills).toHaveLength(64);
+    expect(jaCatalog.skills).toHaveLength(64);
+    expect(ids.size).toBe(64);
+    expect(englishCatalog.skillCount).toBe(64);
+    expect(jaCatalog.skillCount).toBe(64);
     expect(jaCatalog.locale).toBe("ja");
     expect(englishCatalog.categories).toContain("writing");
     expect(jaCatalog.categories).toEqual(englishCatalog.categories);
