@@ -805,6 +805,39 @@ describe("plugin execute route", () => {
     });
   });
 
+  it("uses an active OpenAI image model when no model is configured", async () => {
+    decryptOptionalSecretMock.mockResolvedValue("compat-secret");
+    safeFetchTextMock.mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      text: JSON.stringify({
+        data: [{ url: "https://cdn.example.com/generated.png" }],
+      }),
+    });
+
+    const { POST } = await import("../app/api/plugins/execute/route");
+    const response = await POST(
+      createRequest({
+        pluginId: "openai-image-generation",
+        functionName: "generate_image_with_images_api",
+        args: {
+          prompt: "A compact glass cube",
+        },
+        authConfig: {
+          type: "bearer",
+          valueSecret: secret,
+        },
+      }) as any,
+    );
+
+    expect(response.status).toBe(200);
+    expect(
+      JSON.parse(safeFetchTextMock.mock.calls.at(-1)?.[1]?.body as string),
+    ).toEqual({
+      model: "gpt-image-2.6-sunburst",
+      prompt: "A compact glass cube",
+    });
+  });
+
   it("executes OpenAI-compatible image edits as multipart requests", async () => {
     decryptOptionalSecretMock.mockResolvedValue("compat-secret");
     safeFetchTextMock.mockResolvedValue({

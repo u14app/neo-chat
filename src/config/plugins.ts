@@ -172,7 +172,8 @@ const OpenAIResponsesImageSchema = {
     },
     image_model: {
       type: "string",
-      description: 'Optional GPT image tool model, such as "gpt-image-1.5".',
+      description:
+        'Optional GPT image tool model, such as "gpt-image-2.6-sunburst".',
     },
     action: {
       type: "string",
@@ -216,7 +217,7 @@ const OpenAICompatibleImageSchema = {
     },
     model: {
       type: "string",
-      description: 'Image model name. Defaults to "gpt-image-1".',
+      description: 'Image model name. Defaults to "gpt-image-2.6-sunburst".',
     },
     size: {
       type: "string",

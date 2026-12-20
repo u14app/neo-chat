@@ -101,8 +101,8 @@ const MODEL_PLACEHOLDERS: Record<string, string> = {
   "agnes-image-generation": "agnes-image-2.1-flash",
   "agnes-video-generation": "agnes-video-v2.0",
   "gemini-image-generation": "gemini-3.1-flash-image",
-  "openai-image-generation": "gpt-image-1",
-  "openai-responses-image-processing": "gpt-image-1.5",
+  "openai-image-generation": "gpt-image-2.6-sunburst",
+  "openai-responses-image-processing": "gpt-image-2.6-sunburst",
 };
 
 function getEndpointPlaceholder(pluginId: string, fallback: string) {
