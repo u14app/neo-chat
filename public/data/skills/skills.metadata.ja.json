@@ -60,7 +60,7 @@
       "note": "Useful for future security filtering; this local dataset is self-contained and text-only."
     }
   ],
-  "skillCount": 63,
+  "skillCount": 64,
   "categories": [
     "analysis",
     "content",
@@ -2479,6 +2479,42 @@
       ],
       "file": "execution-verifier.json",
       "builtIn": true
+    },
+    {
+      "id": "health-evidence-guide",
+      "name": "health-evidence-guide",
+      "category": "research",
+      "audience": "general-and-research",
+      "outputFormat": "markdown",
+      "risk": {
+        "level": "low",
+        "textOnly": true,
+        "scriptRequired": false,
+        "externalToolRequired": false,
+        "networkRequired": false,
+        "reviewRequiredForHighStakes": true
+      },
+      "builtIn": true,
+      "title": "健康・臨床エビデンス解説ガイド",
+      "description": "検査値や栄養・体格指標に関する質問に対し、単位の違い（mg/dL と mmol/L）や WHO アジア太平洋基準、受診推奨サインを整理した非診断の解説まとめを作成します。",
+      "tags": ["ヘルスリテラシー", "検査値解説", "単位確認", "アジア太平洋BMI"],
+      "language": "ja",
+      "activation": {
+        "embeddingText": "健康 臨床エビデンス解説ガイド 検査値 単位換算 mg/dL mmol/L WHO アジア太平洋 BMI 緊急サイン",
+        "useWhen": [
+          "検査結果や健康指標の一般的な意味や確認ポイントを整理したい場合。",
+          "mg/dL と mmol/L の単位差やアジア太平洋基準の解説が必要な場合。"
+        ],
+        "avoidWhen": [
+          "医学的診断、処方、またはライブ医療記録の取得を求める場合。",
+          "緊急受診が必要な急性症状がある場合。"
+        ],
+        "exampleQueries": [
+          "この検査値の見方と医師への質問リストを整理して",
+          "WHO アジア太平洋基準と国際基準の BMI の違いを説明して"
+        ]
+      },
+      "file": "health-evidence-guide.json"
     }
   ]
 }

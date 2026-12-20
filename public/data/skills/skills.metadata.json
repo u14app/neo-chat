@@ -60,7 +60,7 @@
       "note": "Useful for future security filtering; this local dataset is self-contained and text-only."
     }
   ],
-  "skillCount": 63,
+  "skillCount": 64,
   "categories": [
     "analysis",
     "content",
@@ -2554,6 +2554,49 @@
       ],
       "file": "execution-verifier.json",
       "builtIn": true
+    },
+    {
+      "id": "health-evidence-guide",
+      "name": "health-evidence-guide",
+      "category": "research",
+      "audience": "general-and-research",
+      "outputFormat": "markdown",
+      "risk": {
+        "level": "low",
+        "textOnly": true,
+        "scriptRequired": false,
+        "externalToolRequired": false,
+        "networkRequired": false,
+        "reviewRequiredForHighStakes": true
+      },
+      "builtIn": true,
+      "title": "Health & Clinical Evidence Guide",
+      "description": "Structure user-supplied lab values, nutrition metrics, and everyday health questions with clear unit checks, WHO Asia-Pacific thresholds, red-flag safety screening, and non-diagnostic summaries.",
+      "tags": [
+        "health literacy",
+        "clinical evidence",
+        "lab units",
+        "asia-pacific bmi"
+      ],
+      "language": "en",
+      "activation": {
+        "embeddingText": "Health Clinical Evidence Guide lab interpretation unit conversion mg/dL mmol/L WHO Asia-Pacific BMI red flag triage non-diagnostic summary",
+        "useWhen": [
+          "The user pastes lab values, body metrics, or health questions seeking plain-language educational context.",
+          "Unit disambiguation (mg/dL vs mmol/L) or WHO Asia-Pacific clinical thresholds are needed.",
+          "The user wants a non-diagnostic summary with doctor follow-up questions."
+        ],
+        "avoidWhen": [
+          "The user requires an immediate medical diagnosis, prescription, or live patient-record lookup.",
+          "The user has acute emergency symptoms where urgent in-person care must come first."
+        ],
+        "exampleQueries": [
+          "Explain these pasted blood test results clearly",
+          "Compare WHO Asia-Pacific BMI cutoffs with standard thresholds",
+          "Turn this lab report into questions for my doctor"
+        ]
+      },
+      "file": "health-evidence-guide.json"
     }
   ]
 }

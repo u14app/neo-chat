@@ -60,7 +60,7 @@
       "note": "Useful for future security filtering; this local dataset is self-contained and text-only."
     }
   ],
-  "skillCount": 63,
+  "skillCount": 64,
   "categories": [
     "analysis",
     "content",
@@ -2313,6 +2313,43 @@
       ],
       "file": "execution-verifier.json",
       "builtIn": true
+    },
+    {
+      "id": "health-evidence-guide",
+      "name": "health-evidence-guide",
+      "category": "research",
+      "audience": "general-and-research",
+      "outputFormat": "markdown",
+      "risk": {
+        "level": "low",
+        "textOnly": true,
+        "scriptRequired": false,
+        "externalToolRequired": false,
+        "networkRequired": false,
+        "reviewRequiredForHighStakes": true
+      },
+      "builtIn": true,
+      "title": "健康与循证指标解读指南",
+      "description": "围绕用户提供的化验单数值、体测指标或健康疑问，核对单位差异与 WHO 亚太参考标准，执行红旗危险信号提示并生成非诊断性科普总结。",
+      "tags": ["健康科普", "化验指标解读", "单位换算", "亚太BMI标准"],
+      "language": "zh-CN",
+      "activation": {
+        "embeddingText": "健康与循证指标解读指南 化验单 单位换算 mg/dL mmol/L WHO 亚太 BMI 红旗预警 非诊断科普",
+        "useWhen": [
+          "用户提供化验数值、体测记录或健康疑问，需要通俗科普与就医前梳理。",
+          "需要区分 mg/dL 与 mmol/L 单位或说明 WHO 亚太参考标准。"
+        ],
+        "avoidWhen": [
+          "需要下达医学诊断、开具处方或查询真实就诊系统。",
+          "存在急性胸痛、卒中征象等需立即线下急诊处理的情况。"
+        ],
+        "exampleQueries": [
+          "帮我用通俗语言梳理这份化验单数值",
+          "对比 WHO 亚太版和全球版 BMI 切点标准",
+          "把这组体检指标整理成问医生的问题清单"
+        ]
+      },
+      "file": "health-evidence-guide.zh-CN.json"
     }
   ]
 }
