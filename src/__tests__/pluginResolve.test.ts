@@ -175,6 +175,7 @@ describe("plugin function resolution", () => {
     });
     expect(getProperties(OPENAI_IMAGE_PLUGIN).model).toMatchObject({
       type: "string",
+      description: expect.stringContaining("gpt-image-2.6-sunburst"),
     });
     expect(getProperties(OPENAI_RESPONSES_IMAGE_PLUGIN).model).toMatchObject({
       type: "string",
@@ -183,6 +184,7 @@ describe("plugin function resolution", () => {
       getProperties(OPENAI_RESPONSES_IMAGE_PLUGIN).image_model,
     ).toMatchObject({
       type: "string",
+      description: expect.stringContaining("gpt-image-2.6-sunburst"),
     });
   });
 

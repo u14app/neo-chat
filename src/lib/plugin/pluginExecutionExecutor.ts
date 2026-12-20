@@ -41,7 +41,7 @@ const AGNES_IMAGE_MODEL = "agnes-image-2.1-flash";
 const AGNES_VIDEO_MODEL = "agnes-video-v2.0";
 const GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image";
 const OPENAI_RESPONSES_MODEL = "gpt-5.5";
-const OPENAI_IMAGE_MODEL = "gpt-image-1";
+const OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst";
 const AGNES_VIDEO_RESULT_FUNCTION = "get_video_result";
 const OPENAI_RESPONSES_IMAGE_FUNCTION = "generate_image_with_responses";
 
