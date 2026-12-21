@@ -8,6 +8,7 @@ import {
 import {
   ANTHROPIC_PROVIDER_TYPE,
   GOOGLE_PROVIDER_TYPE,
+  IMAGINEART_PROVIDER_TYPE,
   OPENAI_COMPATIBLE_PROVIDER_TYPE,
   OPENAI_PROVIDER_TYPE,
   normalizeProviderType,
@@ -79,6 +80,11 @@ const DEFAULT_PROVIDER_API = {
     version: "v1beta",
     chatPath: "models",
   },
+  [IMAGINEART_PROVIDER_TYPE]: {
+    baseUrl: "https://api.imagine.art",
+    version: "v1",
+    chatPath: "image/generate",
+  },
 } as const satisfies Record<
   ProviderType,
   {
@@ -103,6 +109,33 @@ function getVersionedProviderBase(
   const rawBaseUrl =
     !baseUrl || baseUrl === "default" ? defaults.baseUrl : trimBaseUrl(baseUrl);
   const parsed = new URL(rawBaseUrl);
+
+  if (type === IMAGINEART_PROVIDER_TYPE) {
+    // ImagineArt is a fixed service, not a user-configured endpoint.
+    // Locking the host keeps the BYOK key from being sent to a custom
+    // base URL in hosted deployments.
+    const path = parsed.pathname.replace(/\/+$/, "");
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.hostname !== "api.imagine.art" ||
+      parsed.port ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      (path !== "" && path !== "/v1")
+    ) {
+      throw new Error(
+        "ImagineArt provider URL must be https://api.imagine.art/v1",
+      );
+    }
+    return {
+      type,
+      apiVersion: defaults.version,
+      baseUrl: defaults.baseUrl,
+      versionedBaseUrl: `${defaults.baseUrl}/${defaults.version}`,
+    };
+  }
   const pathSegments = parsed.pathname.split("/").filter(Boolean);
   const versionIndex = pathSegments.findIndex((segment) =>
     API_VERSION_SEGMENT_PATTERN.test(segment),
@@ -177,6 +210,21 @@ export function getProviderModelsUrl(
 
 export function getProviderApiKey(provider: ProviderRuntimeConfig): string {
   return provider.apiKey?.trim() || "";
+}
+
+/**
+ * Fixed-service outbound policy for ImagineArt. Unlike user-configured
+ * providers, requests (and any redirect hop) may only reach the official
+ * HTTPS API host, so the BYOK key cannot be redirected elsewhere.
+ */
+export function getImagineArtOutboundPolicy(): SafeUrlPolicy {
+  return {
+    context: "provider",
+    allowedProtocols: ["https:"],
+    allowedHosts: ["api.imagine.art"],
+    maxRedirects: 0,
+    profile: getOutboundPolicyProfile(),
+  };
 }
 
 export function isDefaultProviderUrl(baseUrl: string | undefined): boolean {

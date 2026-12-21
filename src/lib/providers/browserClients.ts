@@ -19,7 +19,11 @@ import {
   normalizeProviderBaseUrl,
   type ProviderRuntimeConfig,
 } from "../security/urlPolicy";
-import { isAnthropicProviderType, isOpenAIProviderType } from "./providerTypes";
+import {
+  isAnthropicProviderType,
+  isImagineArtProviderType,
+  isOpenAIProviderType,
+} from "./providerTypes";
 
 /** Anthropic 拒绝来自浏览器的请求，除非显式带上该头 */
 const ANTHROPIC_BROWSER_HEADER = "anthropic-dangerous-direct-browser-access";
@@ -122,7 +126,10 @@ export function getDirectProviderAuthHeaders(
   provider: ProviderRuntimeConfig,
   apiKey: string,
 ): Record<string, string> {
-  if (isOpenAIProviderType(provider.type)) {
+  if (
+    isOpenAIProviderType(provider.type) ||
+    isImagineArtProviderType(provider.type)
+  ) {
     return { Authorization: `Bearer ${apiKey}` };
   }
 
