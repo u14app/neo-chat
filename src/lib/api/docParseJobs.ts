@@ -107,19 +107,23 @@ class UpstashDocumentParseJobStore implements DocumentParseJobStore {
   }
 
   async create(job: DocumentParseJob, ttlMs: number): Promise<void> {
-    const { response } = await safeFetchSharedStoreJson(this.endpoint("set"), {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
+    const { response } = await safeFetchSharedStoreJson(
+      this.url.replace(/\/+$/, ""),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          "SET",
+          this.key(job.id),
+          JSON.stringify(job),
+          "PX",
+          ttlMs,
+        ]),
       },
-      body: JSON.stringify([
-        this.key(job.id),
-        JSON.stringify(job),
-        "PX",
-        ttlMs,
-      ]),
-    });
+    );
     if (!response.ok) {
       throw new Error(
         `Document job store failed with status ${response.status}`,
