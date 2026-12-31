@@ -203,6 +203,39 @@ const hashDiagramKey = (value: string) => {
   }
   return hash.toString(36);
 };
+function fitMermaidSvgViewBox(
+  rawSvg: string,
+  host: HTMLDivElement | null,
+): string {
+  if (!host) return rawSvg;
+  try {
+    host.innerHTML = rawSvg;
+    const svgEl = host.querySelector("svg");
+    if (!svgEl) return rawSvg;
+    const bbox = svgEl.getBBox();
+    if (
+      !Number.isFinite(bbox.x) ||
+      !Number.isFinite(bbox.y) ||
+      !Number.isFinite(bbox.width) ||
+      !Number.isFinite(bbox.height) ||
+      bbox.width <= 0 ||
+      bbox.height <= 0
+    ) {
+      return rawSvg;
+    }
+    const pad = 16;
+    const x = Math.round((bbox.x - pad) * 100) / 100;
+    const y = Math.round((bbox.y - pad) * 100) / 100;
+    const width = Math.round((bbox.width + pad * 2) * 100) / 100;
+    const height = Math.round((bbox.height + pad * 2) * 100) / 100;
+    svgEl.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+    svgEl.setAttribute("width", String(width));
+    svgEl.setAttribute("height", String(height));
+    return svgEl.outerHTML;
+  } catch {
+    return rawSvg;
+  }
+}
 
 const MermaidDiagram = ({
   source,
@@ -283,6 +316,7 @@ const MermaidDiagram = ({
                 securityLevel: "strict" as const,
                 suppressErrorRendering: true,
                 theme: "base" as const,
+                htmlLabels: false,
                 flowchart: { htmlLabels: false },
                 sequence: { useMaxWidth: true },
                 themeVariables: buildMermaidThemeVariables(theme, enhanced),
@@ -316,9 +350,11 @@ const MermaidDiagram = ({
                 mermaidRenderHost ?? undefined,
               );
               if (!cancelled) {
-                const svg = normalizeMermaidSvg(
+                const fittedSvg = fitMermaidSvgViewBox(
                   isMindmap ? curveMermaidMindmapEdges(result.svg) : result.svg,
+                  mermaidRenderHost,
                 );
+                const svg = normalizeMermaidSvg(fittedSvg);
                 if (mermaidRenderHost) {
                   mermaidRenderHost.innerHTML = "";
                 }
@@ -373,9 +409,9 @@ const MermaidDiagram = ({
         position: "fixed",
         left: -10000,
         top: -10000,
-        width: 1000,
-        height: 1000,
-        overflow: "hidden",
+        width: "auto",
+        height: "auto",
+        overflow: "visible",
         opacity: 0,
         pointerEvents: "none",
       }}
