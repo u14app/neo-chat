@@ -11,6 +11,7 @@ import {
 import { normalizeMarketPlugins } from "@/lib/market/plugins";
 import {
   MCP_REGISTRY_BASE_URL,
+  getMcpRegistryTrimmedLimit,
   normalizeMcpRegistryServers,
 } from "@/lib/mcp/registry";
 import { areMcpAppsEnabled } from "@/lib/mcpApps/config";
@@ -126,12 +127,14 @@ function getMcpServerPageLimit(limit: number | undefined): number {
 function buildMcpRegistryServersUrl({
   cursor,
   search,
+  limit,
 }: {
   cursor?: string;
   search?: string;
+  limit: number;
 }): string {
   const url = new URL(`${MCP_REGISTRY_BASE_URL}/servers`);
-  url.searchParams.set("limit", String(MCP_REGISTRY_UPSTREAM_LIMIT));
+  url.searchParams.set("limit", String(limit));
   url.searchParams.set("version", "latest");
   if (cursor) url.searchParams.set("cursor", cursor);
   if (search) url.searchParams.set("search", search);
@@ -388,6 +391,24 @@ function buildMcpServerPageUrl(options: McpServerPageOptions): string {
   return query ? `/api/mcp/servers?${query}` : "/api/mcp/servers";
 }
 
+async function fetchMcpRegistryBatch(
+  params: Parameters<typeof buildMcpRegistryServersUrl>[0],
+): Promise<unknown> {
+  const response = await fetch(buildMcpRegistryServersUrl(params), {
+    method: "GET",
+  });
+  if (!response.ok) {
+    throw new Error(
+      await getResponseErrorMessage(response, "Failed to fetch MCP servers"),
+    );
+  }
+
+  return readJsonResponseOrThrow<unknown>(
+    response,
+    "Failed to fetch MCP servers",
+  );
+}
+
 async function fetchMcpRegistryServerPage(
   options: McpServerPageOptions = {},
 ): Promise<McpServerPage> {
@@ -403,27 +424,22 @@ async function fetchMcpRegistryServerPage(
     plugins.length < pageLimit;
     page += 1
   ) {
-    const response = await fetch(
-      buildMcpRegistryServersUrl({ cursor, search }),
-      {
-        method: "GET",
-      },
-    );
-    if (!response.ok) {
-      throw new Error(
-        await getResponseErrorMessage(response, "Failed to fetch MCP servers"),
-      );
+    const missing = pageLimit - plugins.length;
+    let data = await fetchMcpRegistryBatch({
+      cursor,
+      search,
+      limit: MCP_REGISTRY_UPSTREAM_LIMIT,
+    });
+    const trimmedLimit = getMcpRegistryTrimmedLimit(data, missing);
+    if (trimmedLimit) {
+      data = await fetchMcpRegistryBatch({
+        cursor,
+        search,
+        limit: trimmedLimit,
+      });
     }
 
-    const data = await readJsonResponseOrThrow<unknown>(
-      response,
-      "Failed to fetch MCP servers",
-    );
-    plugins.push(
-      ...normalizeMcpRegistryServers(data, {
-        maxServers: pageLimit - plugins.length,
-      }),
-    );
+    plugins.push(...normalizeMcpRegistryServers(data, { maxServers: missing }));
 
     nextCursor = getMcpRegistryNextCursor(data);
     if (!nextCursor) break;

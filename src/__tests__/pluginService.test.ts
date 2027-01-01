@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SYSTEM_SETTINGS } from "../config/defaults";
 import type { SystemSettings } from "../lib/settings/types";
 import type { Plugin } from "../types";
+import {
+  createRegistryEntries,
+  getUsableNames,
+  readFakeRegistryPage,
+} from "./support/fakeMcpRegistry";
 
 const encryptSecretMock = vi.hoisted(() => vi.fn());
 const storeMock = vi.hoisted(() => ({
@@ -496,6 +501,32 @@ describe("plugin market service cache", () => {
       nextCursor: "next-cursor",
     });
     expect(storeMock.state.setMarketMcpServers).not.toHaveBeenCalled();
+  });
+
+  it("shows every usable server once when reading the registry directly", async () => {
+    const entries = createRegistryEntries(250, (index) => index % 7 !== 3);
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith("/api/")
+        ? jsonResponse({ error: "registry unavailable" }, { status: 503 })
+        : jsonResponse(readFakeRegistryPage(entries, String(input))),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { fetchMcpServerPage } =
+      await import("../services/api/pluginService");
+    const titles: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await fetchMcpServerPage({
+        cursor,
+        limit: 20,
+        forceRefresh: true,
+      });
+      titles.push(...page.plugins.map((plugin) => plugin.title));
+      cursor = page.nextCursor;
+    } while (cursor && titles.length < 1_000);
+
+    expect(titles).toEqual(getUsableNames(entries));
   });
 
   it("surfaces marketplace plugin install API errors", async () => {
