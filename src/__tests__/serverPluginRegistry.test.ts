@@ -63,9 +63,7 @@ describe("server plugin registry", () => {
       title: plugin.title,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://redis.example/",
-    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("https://redis.example/");
     expect(
       JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "[]"))[0],
     ).toBe("SET");
