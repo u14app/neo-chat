@@ -199,8 +199,15 @@ export async function streamGeminiResponse(options: GeminiStreamOptions) {
   };
   const config: GenerateContentConfig = {};
 
+  const baseSystemInstruction =
+    enableGoogleSearch && systemInstruction
+      ? systemInstruction
+          .replace(/<auto-mode>[\s\S]*?<\/auto-mode>/g, "")
+          .trim()
+      : systemInstruction;
+
   const effectiveSystemInstruction = appendImageCountInstruction(
-    systemInstruction,
+    baseSystemInstruction,
     enableImageGeneration ? imageCount : undefined,
   );
   if (effectiveSystemInstruction) {
@@ -224,11 +231,10 @@ export async function streamGeminiResponse(options: GeminiStreamOptions) {
   }
 
   const geminiTools: NonNullable<GenerateContentConfig["tools"]> = [];
-  if (tools && tools.length > 0) {
-    geminiTools.push({ functionDeclarations: tools });
-  }
   if (enableGoogleSearch) {
     geminiTools.push({ googleSearch: {} });
+  } else if (tools && tools.length > 0) {
+    geminiTools.push({ functionDeclarations: tools });
   }
   if (geminiTools.length > 0) {
     config.tools = geminiTools;
@@ -253,9 +259,11 @@ export async function streamGeminiResponse(options: GeminiStreamOptions) {
       receivedFinishReason = true;
     }
 
-    if (candidates && candidates[0] && candidates[0].content) {
+    if (candidates && candidates[0]) {
       const candidate = candidates[0];
-      const parts = candidate.content.parts;
+      const parts = Array.isArray(candidate.content?.parts)
+        ? candidate.content.parts
+        : [];
 
       for (const part of parts) {
         // 处理思考过程
