@@ -30,8 +30,13 @@ const serverImageRuntime: ImageGenerationRuntime = {
   assertOutboundAllowed: (provider, signal) =>
     assertProviderOutboundAllowed(provider, signal),
   createGoogleClient: (provider) => createGoogleClient(provider),
-  fetchJson: (url, init) =>
-    safeFetchJson<any>(url, init, IMAGE_REQUEST_OPTIONS),
+  fetchJson: (url, init, policy) =>
+    safeFetchJson<any>(url, init, {
+      ...IMAGE_REQUEST_OPTIONS,
+      // Fixed-service providers (ImagineArt) pass a host allowlist that
+      // also binds redirect hops; others keep the provider policy.
+      policy: policy || IMAGE_REQUEST_OPTIONS.policy,
+    }),
 };
 
 export async function POST(request: NextRequest) {

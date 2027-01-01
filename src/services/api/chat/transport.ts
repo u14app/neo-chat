@@ -13,6 +13,7 @@ import { isOPFSUrl, resolveOPFSBlob } from "@/utils/opfs";
 import type { ProviderConfig, ProviderRuntime } from "@/lib/chat/runChatStream";
 import type { ImageGenerationRuntime } from "@/lib/chat/generateImage";
 import { logDevError } from "@/lib/utils/devLogger";
+import { validateOutboundUrl } from "@/lib/security/urlPolicy";
 
 type DirectProviderImageAttachment = Attachment & { file?: File };
 type ResolveOPFSBlob = (url: string) => Promise<Blob | null>;
@@ -190,8 +191,14 @@ export async function getBrowserImageRuntime(
     beforeDispatch,
     assertOutboundAllowed: async () => undefined,
     createGoogleClient: createBrowserGoogleClient,
-    fetchJson: async (url, init) => {
-      assertDirectProviderUrl(url);
+    fetchJson: async (url, init, policy) => {
+      // Fixed-service providers pass a host allowlist; enforce it in the
+      // browser too so a custom base URL cannot receive the key.
+      if (policy) {
+        validateOutboundUrl(url, policy);
+      } else {
+        assertDirectProviderUrl(url);
+      }
       await beforeDispatch?.();
       const response = await fetch(url, init);
       let data: any;

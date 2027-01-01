@@ -30,7 +30,7 @@ Neo Chat brings multi-model chat, agents, and deep research into a self-hostable
 
 ## Why Neo Chat?
 
-- **Your choice of models.** Google, OpenAI, Anthropic, and OpenAI-compatible endpoints, with image input and generation where supported.
+- **Your choice of models.** Google, OpenAI, Anthropic, and OpenAI-compatible endpoints, with image input and generation where supported. ImagineArt can be added with your own API key for image generation.
 - **Chat, act, research.** Everyday conversations, an Agent mode for multi-step tool workflows, and Deep Research with reviewable plans, cited reports, and manual resume.
 - **A workspace for your knowledge.** File attachments, knowledge-base retrieval, local search, memory, and reusable assistant presets.
 - **Extend it your way.** Text Skills, OpenAPI plugins, remote MCP servers, and an optional Docker bridge for local MCP tools.

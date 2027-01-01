@@ -9,12 +9,14 @@ import { safeFetchJson } from "@/lib/security/safeFetch";
 import { extractProviderModelIds } from "@/lib/providers/models";
 import {
   ANTHROPIC_API_VERSION_HEADER,
+  getImagineArtOutboundPolicy,
   getProviderApiKey,
   getProviderModelsUrl,
   getSafeUrlPolicy,
 } from "@/lib/security/urlPolicy";
 import {
   isAnthropicProviderType,
+  isImagineArtProviderType,
   isOpenAIProviderType,
 } from "@/lib/providers/providerTypes";
 import { resolveProviderRuntimeConfig } from "@/lib/byok/server";
@@ -41,7 +43,10 @@ export async function POST(request: NextRequest) {
 
     const endpoint = getProviderModelsUrl(provider.baseUrl, provider.type);
     const headers: Record<string, string> = {};
-    if (isOpenAIProviderType(provider.type)) {
+    if (
+      isOpenAIProviderType(provider.type) ||
+      isImagineArtProviderType(provider.type)
+    ) {
       headers.Authorization = `Bearer ${apiKey}`;
     } else if (isAnthropicProviderType(provider.type)) {
       headers["x-api-key"] = apiKey;
@@ -54,7 +59,9 @@ export async function POST(request: NextRequest) {
       endpoint,
       { method: "GET", headers },
       {
-        policy: getSafeUrlPolicy("provider"),
+        policy: isImagineArtProviderType(provider.type)
+          ? getImagineArtOutboundPolicy()
+          : getSafeUrlPolicy("provider"),
         timeoutMs: 20_000,
         maxResponseBytes: 4 * 1024 * 1024,
       },

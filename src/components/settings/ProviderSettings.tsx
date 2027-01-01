@@ -42,10 +42,12 @@ import {
 import {
   ANTHROPIC_PROVIDER_TYPE,
   GOOGLE_PROVIDER_TYPE,
+  IMAGINEART_PROVIDER_TYPE,
   OPENAI_COMPATIBLE_PROVIDER_TYPE,
   OPENAI_PROVIDER_TYPE,
   isAnthropicProviderType,
   isGoogleProviderType,
+  isImagineArtProviderType,
 } from "@/lib/providers/providerTypes";
 import {
   encryptLocalSecret,
@@ -84,6 +86,9 @@ function getProviderApiKeyHelpUrl(type: ProviderType | undefined) {
   if (type === OPENAI_PROVIDER_TYPE) {
     return "https://platform.openai.com/api-keys";
   }
+  if (isImagineArtProviderType(type)) {
+    return "https://platform.imagine.art";
+  }
   return undefined;
 }
 
@@ -106,6 +111,7 @@ function getProviderBaseUrlPlaceholder(
 ) {
   if (isGoogleProviderType(type)) return t("googleBaseUrlPlaceholder");
   if (isAnthropicProviderType(type)) return t("anthropicBaseUrlPlaceholder");
+  if (isImagineArtProviderType(type)) return "https://api.imagine.art/v1";
   return t("openaiBaseUrlPlaceholder");
 }
 
@@ -222,6 +228,12 @@ const ProviderSettings = () => {
       label: t("anthropic"),
       endpointPath: "/v1/messages",
       endpointClassName: "text-amber-500 dark:text-amber-400",
+    },
+    {
+      value: IMAGINEART_PROVIDER_TYPE,
+      label: "ImagineArt",
+      endpointPath: "/v1/image/generate",
+      endpointClassName: "text-violet-500 dark:text-violet-400",
     },
   ];
 
@@ -624,9 +636,11 @@ const ProviderSettings = () => {
                       value={currentProvider.type}
                       onChange={(value) => {
                         const nextType = value as ProviderType;
-                        const shouldUpdateUrl = isDefaultProviderUrl(
-                          currentProvider.baseUrl,
-                        );
+                        // ImagineArt only talks to its fixed API host,
+                        // so switching to it always resets the base URL.
+                        const shouldUpdateUrl =
+                          nextType === IMAGINEART_PROVIDER_TYPE ||
+                          isDefaultProviderUrl(currentProvider.baseUrl);
                         const nextUrl = shouldUpdateUrl
                           ? getDefaultProviderBaseUrl(nextType)
                           : currentProvider.baseUrl;

@@ -67,6 +67,7 @@ import {
 } from "@/lib/utils/model";
 import {
   isGoogleProviderType,
+  isImagineArtProviderType,
   isOpenAIProviderType,
 } from "@/lib/providers/providerTypes";
 import { appendContextToChatInput } from "@/lib/utils/chatInput";
@@ -560,7 +561,15 @@ export const streamChatResponse = async (
     : providers.find((p) => p.enabled);
 
   if (!provider) throw new Error("No provider available");
-  const selectedModelMetadata = resolveModelMetadata(modelName, providerId);
+  const selectedModelMetadata =
+    resolveModelMetadata(modelName, providerId) ||
+    (isImagineArtProviderType(provider.type)
+      ? {
+          id: modelName,
+          name: modelName,
+          modalities: { input: ["text", "image"], output: ["image"] },
+        }
+      : undefined);
   if (temporary && !supportsTextOutput(selectedModelMetadata)) {
     throw new Error("Temporary conversations require a text-output model.");
   }
@@ -1401,7 +1410,7 @@ export const streamChatResponse = async (
       supportsImageGeneration(selectedModelMetadata)
     ) {
       const availableModels = providers
-        .filter((item) => item.enabled)
+        .filter((item) => item.enabled && !isImagineArtProviderType(item.type))
         .flatMap((item) =>
           item.models.map((availableModelName) => ({
             id: `${item.id}:${availableModelName}`,
@@ -1429,10 +1438,11 @@ export const streamChatResponse = async (
     if (
       !researchModeEnabled &&
       !options?.disableImageGeneration &&
-      isOpenAIProviderType(provider.type) &&
-      supportsImageGeneration(selectedModelMetadata) &&
-      (!supportsTextOutput(selectedModelMetadata) ||
-        modelName.toLowerCase().startsWith("gpt-image-"))
+      (isImagineArtProviderType(provider.type) ||
+        (isOpenAIProviderType(provider.type) &&
+          supportsImageGeneration(selectedModelMetadata) &&
+          (!supportsTextOutput(selectedModelMetadata) ||
+            modelName.toLowerCase().startsWith("gpt-image-"))))
     ) {
       assertForcedPluginsCalled();
       boundHistoryForRequest([], {

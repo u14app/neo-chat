@@ -58,6 +58,7 @@ export const ProviderRuntimeConfigSchema = z
       "OpenAI",
       "Anthropic",
       "Google",
+      "ImagineArt",
       "Gemini",
     ]),
     source: z.literal("server-default").optional(),

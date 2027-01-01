@@ -8,13 +8,18 @@
 import type { GoogleGenAI } from "@google/genai";
 import { v7 as uuidv7 } from "uuid";
 import type { Attachment } from "@/types";
-import type { ProviderRuntimeConfig } from "../security/urlPolicy";
+import type {
+  ProviderRuntimeConfig,
+  SafeUrlPolicy,
+} from "../security/urlPolicy";
 import {
+  getImagineArtOutboundPolicy,
   getProviderApiKey,
   normalizeProviderBaseUrl,
 } from "../security/urlPolicy";
 import {
   isGoogleProviderType,
+  isImagineArtProviderType,
   isOpenAIProviderType,
 } from "../providers/providerTypes";
 import {
@@ -48,6 +53,7 @@ export interface ImageGenerationRuntime {
   fetchJson: (
     url: string,
     init: RequestInit,
+    policy?: SafeUrlPolicy,
   ) => Promise<{ response: Response; data: any }>;
 }
 
@@ -269,6 +275,210 @@ async function generateGoogleImage(
   return { ok: true, images: [], message: "No images generated." };
 }
 
+const IMAGINEART_POLL_INTERVAL_MS = 3_000;
+const IMAGINEART_POLL_TIMEOUT_MS = 10 * 60_000;
+const IMAGINEART_MAX_PROMPT_CHARS = 2_000;
+const IMAGINEART_MAX_IMAGE_COUNT = 4;
+
+function getImagineArtErrorMessage(data: any, fallback: string): string {
+  const message =
+    data?.message ||
+    data?.error?.message ||
+    data?.data?.message ||
+    data?.data?.error?.message ||
+    data?.data?.error;
+  return typeof message === "string" && message.trim()
+    ? message.trim().slice(0, 500)
+    : fallback;
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new Error("Aborted"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason || new Error("Aborted"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function generateImagineArtImage(
+  options: GenerateImageOptions,
+  runtime: ImageGenerationRuntime,
+): Promise<GenerateImageResult> {
+  const { provider, modelName, prompt, imageCount, attachments, signal } =
+    options;
+
+  const apiKey = getProviderApiKey(provider);
+  if (!apiKey) {
+    return {
+      ok: false,
+      status: 401,
+      error: "ImagineArt API key is not configured",
+    };
+  }
+
+  if (!prompt.trim() || prompt.length > IMAGINEART_MAX_PROMPT_CHARS) {
+    return {
+      ok: false,
+      status: 400,
+      error: `ImagineArt prompts must be 1-${IMAGINEART_MAX_PROMPT_CHARS} characters`,
+    };
+  }
+
+  // Edit models take public HTTPS image URLs. Local files are not uploaded
+  // anywhere by this provider, so reject them instead of silently dropping
+  // the attachment and generating from the prompt alone.
+  const imageUrls: string[] = [];
+  for (const attachment of attachments || []) {
+    if (!attachment.mimeType.toLowerCase().startsWith("image/")) continue;
+    if (!attachment.url?.startsWith("https://")) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          "ImagineArt image editing needs public HTTPS image URLs; local image files are not uploaded",
+      };
+    }
+    imageUrls.push(attachment.url);
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = normalizeProviderBaseUrl(provider.baseUrl, provider.type);
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      error: "ImagineArt provider URL must be https://api.imagine.art/v1",
+    };
+  }
+
+  const policy = getImagineArtOutboundPolicy();
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${apiKey}`,
+  };
+  const count = Math.min(
+    IMAGINEART_MAX_IMAGE_COUNT,
+    Math.max(1, Math.floor(imageCount || 1)),
+  );
+  const images: Attachment[] = [];
+
+  await runtime.assertOutboundAllowed(provider, signal);
+
+  for (let index = 0; index < count; index++) {
+    await runtime.beforeDispatch?.();
+    const submitted = await runtime.fetchJson(
+      `${baseUrl}/image/generate`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: modelName,
+          input: {
+            prompt,
+            ...(imageUrls.length ? { image_urls: imageUrls } : {}),
+          },
+        }),
+        signal,
+      },
+      policy,
+    );
+    if (!submitted.response.ok) {
+      throw new Error(
+        `ImagineArt Image Error: ${getImagineArtErrorMessage(submitted.data, submitted.response.statusText)}`,
+      );
+    }
+
+    let generation = submitted.data?.data;
+    const generationId = generation?.id;
+    if (!generationId || typeof generationId !== "string") {
+      throw new Error("ImagineArt did not return a generation id");
+    }
+
+    const deadline = Date.now() + IMAGINEART_POLL_TIMEOUT_MS;
+    let delayMs = IMAGINEART_POLL_INTERVAL_MS;
+    while (
+      generation?.status === "pending" ||
+      generation?.status === "processing"
+    ) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        throw new Error(
+          `ImagineArt generation ${generationId} was still running after 10 minutes. Check it in your ImagineArt API history.`,
+        );
+      }
+      await sleep(Math.min(delayMs, remainingMs), signal);
+      delayMs = IMAGINEART_POLL_INTERVAL_MS;
+
+      const polled = await runtime.fetchJson(
+        `${baseUrl}/generations/${encodeURIComponent(generationId)}/status`,
+        { method: "GET", headers, signal },
+        policy,
+      );
+      if (polled.response.status === 429) {
+        const retryAfter = Number(polled.response.headers.get("Retry-After"));
+        delayMs =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(Math.max(retryAfter * 1_000, 1_000), 30_000)
+            : IMAGINEART_POLL_INTERVAL_MS;
+        continue;
+      }
+      if (!polled.response.ok) {
+        throw new Error(
+          `ImagineArt Image Error: ${getImagineArtErrorMessage(polled.data, polled.response.statusText)}`,
+        );
+      }
+      generation = polled.data?.data;
+    }
+
+    if (generation?.status === "failed") {
+      throw new Error(
+        getImagineArtErrorMessage(
+          { data: generation },
+          "ImagineArt generation failed. Failed generations are refunded.",
+        ),
+      );
+    }
+    if (generation?.status !== "completed") {
+      throw new Error(
+        `ImagineArt generation ${generationId} ended with an unexpected status`,
+      );
+    }
+
+    const outputs = Array.isArray(generation.images) ? generation.images : [];
+    const completed = normalizeGeneratedImageAttachments(
+      outputs.map((item: any) => ({
+        id: uuidv7(),
+        mimeType: "image/png",
+        url: typeof item === "string" ? item : item?.url,
+        fileName: `imagineart-${Date.now()}.png`,
+      })),
+    );
+    if (completed.length === 0) {
+      throw new Error(
+        "ImagineArt generation completed without a usable image URL",
+      );
+    }
+    images.push(...completed);
+  }
+
+  return {
+    ok: true,
+    images,
+    message: `${imageUrls.length ? "Edited" : "Generated"} ${images.length} image(s) for prompt: "${prompt}"`,
+  };
+}
+
 export async function generateImage(
   options: GenerateImageOptions,
   runtime: ImageGenerationRuntime,
@@ -281,6 +491,10 @@ export async function generateImage(
 
   if (isGoogleProviderType(provider.type)) {
     return generateGoogleImage(options, runtime);
+  }
+
+  if (isImagineArtProviderType(provider.type)) {
+    return generateImagineArtImage(options, runtime);
   }
 
   return {

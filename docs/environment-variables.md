@@ -126,13 +126,13 @@ environment variables. Their fixed official endpoints cannot be overridden with
 
 ## Default model provider
 
-| Variable                    | Purpose                                                                                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DEFAULT_PROVIDER_TYPE`     | Default provider type: `Google`, `Anthropic`, `OpenAI`, or `OpenAI Compatible`. Legacy `Gemini` is still accepted and normalized to `Google`.                              |
-| `DEFAULT_PROVIDER_NAME`     | Display name for the default provider.                                                                                                                                     |
-| `DEFAULT_PROVIDER_BASE_URL` | Base URL for the default provider. Google defaults to `/v1beta`, while OpenAI-compatible and Anthropic default to `/v1` unless a version segment such as `/v2` is present. |
-| `DEFAULT_PROVIDER_API_KEY`  | Deployment-level API key for the default provider.                                                                                                                         |
-| `DEFAULT_PROVIDER_MODELS`   | Model IDs exposed by the default provider. Supports comma-separated IDs, JSON string arrays, and JSON object arrays with optional metadata.                                |
+| Variable                    | Purpose                                                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT_PROVIDER_TYPE`     | Default provider type: `Google`, `Anthropic`, `OpenAI`, `OpenAI Compatible`, or `ImagineArt` (image generation only). Legacy `Gemini` is still accepted and normalized to `Google`.                                                                                                                     |
+| `DEFAULT_PROVIDER_NAME`     | Display name for the default provider.                                                                                                                                                                                                                                                                  |
+| `DEFAULT_PROVIDER_BASE_URL` | Base URL for the default provider. Google defaults to `/v1beta`, while OpenAI-compatible and Anthropic default to `/v1` unless a version segment such as `/v2` is present. ImagineArt is fixed to `https://api.imagine.art/v1`; custom base URLs are rejected so the API key is only sent to that host. |
+| `DEFAULT_PROVIDER_API_KEY`  | Deployment-level API key for the default provider.                                                                                                                                                                                                                                                      |
+| `DEFAULT_PROVIDER_MODELS`   | Model IDs exposed by the default provider. Supports comma-separated IDs, JSON string arrays, and JSON object arrays with optional metadata.                                                                                                                                                             |
 
 When `DEFAULT_PROVIDER_MODELS` is empty, the browser discovers models in the
 background after loading server configuration. Discovery errors or a stalled AI
