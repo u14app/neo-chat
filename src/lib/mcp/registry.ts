@@ -428,6 +428,11 @@ function getExternalDocsUrl(server: Record<string, unknown>): string {
   );
 }
 
+function getRawRegistryServers(value: unknown): unknown[] {
+  if (isRecord(value) && Array.isArray(value.servers)) return value.servers;
+  return Array.isArray(value) ? value : [];
+}
+
 export function normalizeMcpRegistryServers(
   value: unknown,
   options: McpRegistryListOptions = {},
@@ -439,12 +444,7 @@ export function normalizeMcpRegistryServers(
       MARKET_LIMITS.maxPlugins,
     ),
   );
-  const rawServers =
-    isRecord(value) && Array.isArray(value.servers)
-      ? value.servers
-      : Array.isArray(value)
-        ? value
-        : [];
+  const rawServers = getRawRegistryServers(value);
 
   const plugins: Plugin[] = [];
   const seen = new Set<string>();
@@ -510,4 +510,25 @@ export function normalizeMcpRegistryServers(
 
 export function normalizeMcpRegistryServer(value: unknown): Plugin | null {
   return normalizeMcpRegistryServers([value], { maxServers: 1 })[0] || null;
+}
+
+/**
+ * A registry cursor points past the whole batch it came with. When the batch
+ * holds more usable servers than `serverCount`, this returns how many raw
+ * entries to request instead, so that the cursor stops at the last server kept.
+ * Returns 0 when the batch can be used as it is.
+ */
+export function getMcpRegistryTrimmedLimit(
+  value: unknown,
+  serverCount: number,
+): number {
+  const servers = normalizeMcpRegistryServers(value);
+  if (servers.length <= serverCount) return 0;
+
+  const lastId = servers[serverCount - 1]?.id;
+  return (
+    getRawRegistryServers(value).findIndex(
+      (entry) => normalizeMcpRegistryServer(entry)?.id === lastId,
+    ) + 1
+  );
 }
