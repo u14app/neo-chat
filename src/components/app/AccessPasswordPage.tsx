@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -42,6 +42,7 @@ export default function AccessPasswordPage({
   const t = useTranslations("AccessPassword");
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [remainingAttempts, setRemainingAttempts] = useState<
@@ -49,6 +50,18 @@ export default function AccessPasswordPage({
   >();
   const [lockedUntil, setLockedUntil] = useState(initialLockedUntil);
   const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const syncDomValue = () => {
+      const domValue = passwordInputRef.current?.value ?? "";
+      if (domValue) {
+        setPassword((current) => (current === domValue ? current : domValue));
+      }
+    };
+    syncDomValue();
+    const timer = window.setTimeout(syncDomValue, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!lockedUntil || lockedUntil <= Date.now()) return;
@@ -76,7 +89,12 @@ export default function AccessPasswordPage({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!trimmedPassword || isSubmitting || isLocked) return;
+    const submittedPassword = (
+      password ||
+      passwordInputRef.current?.value ||
+      ""
+    ).trim();
+    if (!submittedPassword || isSubmitting || isLocked) return;
 
     setIsSubmitting(true);
     setErrorKey(null);
@@ -86,7 +104,7 @@ export default function AccessPasswordPage({
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: trimmedPassword }),
+        body: JSON.stringify({ password: submittedPassword }),
       });
       const data = (await response
         .json()
@@ -171,11 +189,13 @@ export default function AccessPasswordPage({
           </label>
           <div className="flex gap-2">
             <input
+              ref={passwordInputRef}
               id="access-password"
               name="accessPassword"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              onInput={(event) => setPassword(event.currentTarget.value)}
               autoComplete="current-password"
               spellCheck={false}
               disabled={isSubmitting || isLocked}
