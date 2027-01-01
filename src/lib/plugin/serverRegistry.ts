@@ -55,14 +55,21 @@ class UpstashServerPluginRegistryStore implements ServerPluginRegistryStore {
   }
 
   async set(plugin: Plugin): Promise<void> {
-    const { response } = await safeFetchSharedStoreJson(this.endpoint("set"), {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
+    const { response } = await safeFetchSharedStoreJson(
+      this.url.replace(/\/+$/, ""),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([
+          "SET",
+          this.key(plugin.id),
+          JSON.stringify(plugin),
+        ]),
       },
-      body: JSON.stringify([this.key(plugin.id), JSON.stringify(plugin)]),
-    });
+    );
     if (!response.ok) {
       throw new Error(
         `Plugin registry store failed with status ${response.status}`,

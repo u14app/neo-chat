@@ -64,8 +64,11 @@ describe("server plugin registry", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://redis.example/set",
+      "https://redis.example/",
     );
+    expect(
+      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "[]"))[0],
+    ).toBe("SET");
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
       "https://redis.example/get/",
     );
@@ -85,7 +88,7 @@ describe("server plugin registry", () => {
 
     await expect(registerServerPlugin(plugin)).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith(
-      new URL("https://127.0.0.1:8787/set"),
+      new URL("https://127.0.0.1:8787/"),
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -168,8 +171,8 @@ describe("server plugin registry", () => {
     });
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        if (String(input).endsWith("/set")) {
+      .mockImplementation(async (_input, init) => {
+        if (init?.method === "POST") {
           return fetchMock.mock.calls.length === 1
             ? Response.json({ result: "OK" })
             : refreshPending;
@@ -245,8 +248,8 @@ describe("server plugin registry", () => {
     let setCalls = 0;
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        if (!String(input).endsWith("/set")) {
+      .mockImplementation(async (_input, init) => {
+        if (init?.method !== "POST") {
           return Response.json({ result: null });
         }
         setCalls += 1;

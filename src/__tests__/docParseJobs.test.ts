@@ -263,9 +263,14 @@ describe("document parse jobs", () => {
     );
 
     expect(safeFetchSharedStoreJsonMock).toHaveBeenCalledWith(
-      "https://redis.example/set",
+      "https://redis.example",
       expect.objectContaining({ method: "POST" }),
     );
+    const setCallBody = JSON.parse(
+      String(safeFetchSharedStoreJsonMock.mock.calls[0]?.[1]?.body ?? "[]"),
+    );
+    expect(setCallBody[0]).toBe("SET");
+    expect(setCallBody[3]).toBe("PX");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
